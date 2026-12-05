@@ -38,3 +38,5 @@ minimumReleaseAgeExclude:
   - vitest@4.1.11
   # Renovate security update: minimatch@11.0.1
   - minimatch@11.0.1
+overrides:
+  'dompurify@>=3.0.0 <3.5.0': '^3.5.0' # lockwright: GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q
