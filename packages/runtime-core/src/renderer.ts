@@ -2169,6 +2169,7 @@ function baseCreateRenderer(
           // directive-owned leave hooks and just relocate.
           if (transition!.persisted && !wasLeaving) {
             remove()
+            afterLeave && afterLeave()
           } else {
             leave(el!, () => {
               remove()
@@ -2333,7 +2334,7 @@ function baseCreateRenderer(
       removeStaticNode(vnode)
       // An opaque hydration placeholder cannot animate, but its removal must
       // still release an out-in transition waiting for the claimed DOM.
-      if (transition && !transition.persisted && transition.afterLeave) {
+      if (transition && transition.afterLeave) {
         transition.afterLeave()
       }
       return
@@ -2349,7 +2350,9 @@ function baseCreateRenderer(
       } else {
         hostRemove(el!)
       }
-      if (transition && !transition.persisted && transition.afterLeave) {
+      // a persisted (v-show) root is removed without a leave of its own, but
+      // an out-in transition switching away from it still waits for the end
+      if (transition && transition.afterLeave) {
         transition.afterLeave()
       }
     }
@@ -2472,12 +2475,14 @@ function baseCreateRenderer(
     if (__FEATURE_SUSPENSE__ && vnode.shapeFlag & ShapeFlags.SUSPENSE) {
       return vnode.suspense!.next()
     }
-    const el = hostNextSibling((vnode.anchor || vnode.el)!)
+    let el = hostNextSibling((vnode.anchor || vnode.el)!)
     // #9071, #9313
     // teleported content can mess up nextSibling searches during patch so
     // we need to skip them during nextSibling search
-    const teleportEnd = el && el[TeleportEndKey]
-    return teleportEnd ? hostNextSibling(teleportEnd) : el
+    while (el && el[TeleportEndKey]) {
+      el = hostNextSibling(el[TeleportEndKey])
+    }
+    return el
   }
 
   const render: RootRenderFunction = (vnode, container, namespace) => {
